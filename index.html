@@ -4,310 +4,524 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>🏁 Sim Racing Strategy Advisor</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
-  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     body { background: #0a0b0d; font-family: 'Inter', sans-serif; color: #e2e2e2; }
-    .app { min-height: 100vh; background: #0a0b0d; }
-    .header { border-bottom: 1px solid #1e2025; padding: 18px 32px; display: flex; align-items: center; gap: 14px; background: #0d0e11; }
-    .header-flag { font-size: 22px; }
-    .header-title { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600; letter-spacing: 0.12em; color: #f5a623; text-transform: uppercase; }
-    .header-sub { font-size: 11px; color: #555; margin-top: 2px; font-weight: 300; }
-    .main { display: grid; grid-template-columns: 380px 1fr; gap: 0; min-height: calc(100vh - 57px); }
-    @media (max-width: 820px) { .main { grid-template-columns: 1fr; } }
-    .sidebar { background: #0d0e11; border-right: 1px solid #1e2025; padding: 28px 24px; display: flex; flex-direction: column; gap: 24px; overflow-y: auto; }
-    .section-label { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; letter-spacing: 0.15em; color: #f5a623; text-transform: uppercase; margin-bottom: 12px; }
-    .field { display: flex; flex-direction: column; gap: 6px; }
-    .field label { font-size: 12px; color: #888; font-weight: 400; }
-    .field select, .field input { background: #13151a; border: 1px solid #252830; color: #e2e2e2; padding: 10px 12px; border-radius: 6px; font-family: 'Inter', sans-serif; font-size: 13px; outline: none; transition: border-color 0.15s; appearance: none; -webkit-appearance: none; }
-    .field select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23555'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 30px; }
+    .header { border-bottom: 1px solid #1e2025; padding: 16px 28px; display: flex; align-items: center; gap: 12px; background: #0d0e11; }
+    .header-flag { font-size: 20px; }
+    .header-title { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; letter-spacing: 0.14em; color: #f5a623; text-transform: uppercase; }
+    .header-sub { font-size: 11px; color: #444; margin-top: 2px; }
+    .mode-tabs { display: flex; background: #0d0e11; border-bottom: 1px solid #1e2025; }
+    .mode-tab { flex: 1; padding: 12px; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; border-bottom: 2px solid transparent; color: #444; transition: all 0.15s; }
+    .mode-tab.active { color: #f5a623; border-bottom-color: #f5a623; }
+    .mode-tab.active.quali { color: #a78bfa; border-bottom-color: #a78bfa; }
+    .main { display: grid; grid-template-columns: 300px 1fr; min-height: calc(100vh - 96px); }
+    @media (max-width: 760px) { .main { grid-template-columns: 1fr; } }
+    .sidebar { background: #0d0e11; border-right: 1px solid #1e2025; padding: 22px 18px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+    .section-label { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; letter-spacing: 0.15em; color: #f5a623; text-transform: uppercase; margin-bottom: 8px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 11px; color: #666; }
+    .field select, .field input { background: #13151a; border: 1px solid #252830; color: #e2e2e2; padding: 9px 11px; border-radius: 6px; font-family: 'Inter', sans-serif; font-size: 13px; outline: none; width: 100%; transition: border-color 0.15s; }
+    .field select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23555'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 11px center; background-color: #13151a; padding-right: 28px; }
     .field select:focus, .field input:focus { border-color: #f5a623; }
-    .fuel-bar-label { font-size: 10px; color: #444; margin-top: 5px; font-family: 'JetBrains Mono', monospace; }
-    .btn-analyze { background: #f5a623; color: #0a0b0d; border: none; padding: 13px 20px; border-radius: 8px; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; cursor: pointer; transition: background 0.15s, transform 0.1s; text-transform: uppercase; margin-top: 4px; width: 100%; }
-    .btn-analyze:hover { background: #ffc04a; }
-    .btn-analyze:active { transform: scale(0.98); }
-    .btn-analyze:disabled { background: #2a2c32; color: #555; cursor: not-allowed; }
-    .results { padding: 28px 32px; display: flex; flex-direction: column; gap: 20px; overflow-y: auto; }
-    .empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; opacity: 0.35; min-height: 300px; }
-    .empty-icon { font-size: 48px; }
-    .empty-text { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #555; letter-spacing: 0.1em; }
-    .loading { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; min-height: 300px; }
-    .spinner { width: 36px; height: 36px; border: 3px solid #1e2025; border-top-color: #f5a623; border-radius: 50%; animation: spin 0.8s linear infinite; }
+    .advanced-toggle { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 6px 0; color: #555; font-size: 11px; user-select: none; }
+    .advanced-toggle:hover { color: #888; }
+    .advanced-toggle span { font-family: 'JetBrains Mono', monospace; }
+    .chevron { transition: transform 0.2s; font-size: 10px; }
+    .chevron.open { transform: rotate(180deg); }
+    .advanced-panel { display: none; flex-direction: column; gap: 12px; padding: 12px; background: #0a0b0d; border: 1px solid #1e2025; border-radius: 6px; }
+    .advanced-panel.open { display: flex; }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; }
+    .toggle-label { font-size: 12px; color: #999; }
+    .toggle { position: relative; width: 34px; height: 19px; cursor: pointer; flex-shrink: 0; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider { position: absolute; inset: 0; background: #252830; border-radius: 20px; transition: 0.2s; }
+    .toggle-slider:before { content: ''; position: absolute; width: 13px; height: 13px; left: 3px; bottom: 3px; background: #555; border-radius: 50%; transition: 0.2s; }
+    .toggle input:checked + .toggle-slider { background: #f5a623; }
+    .toggle input:checked + .toggle-slider:before { transform: translateX(15px); background: #0a0b0d; }
+    .btn { border: none; padding: 13px; border-radius: 8px; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; cursor: pointer; text-transform: uppercase; width: 100%; transition: background 0.15s; margin-top: 6px; }
+    .btn-race { background: #f5a623; color: #0a0b0d; }
+    .btn-race:hover { background: #ffc04a; }
+    .btn-quali { background: #7c3aed; color: #fff; }
+    .btn-quali:hover { background: #9d5cf7; }
+    .btn:disabled { background: #1e2025; color: #444; cursor: not-allowed; }
+    .results { padding: 24px 28px; display: flex; flex-direction: column; gap: 18px; overflow-y: auto; }
+    .empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; opacity: 0.25; min-height: 300px; }
+    .empty-icon { font-size: 44px; }
+    .empty-text { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #555; letter-spacing: 0.1em; }
+    .loading { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 300px; }
+    .spinner { width: 32px; height: 32px; border: 3px solid #1e2025; border-top-color: #f5a623; border-radius: 50%; animation: spin 0.7s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
-    .loading-text { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #555; }
-    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
-    .card { background: #0d0e11; border: 1px solid #1e2025; border-radius: 8px; padding: 16px; }
-    .card-icon { font-size: 18px; margin-bottom: 8px; }
-    .card-value { font-family: 'JetBrains Mono', monospace; font-size: 22px; font-weight: 700; color: #f5a623; line-height: 1; }
-    .card-label { font-size: 11px; color: #666; margin-top: 5px; }
-    .strategy-block { background: #0d0e11; border: 1px solid #1e2025; border-radius: 8px; padding: 20px; }
-    .strategy-block h3 { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; color: #f5a623; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 14px; }
-    .strategy-text { font-size: 13px; line-height: 1.75; color: #c8c8c8; white-space: pre-wrap; }
-    .pit-timeline { display: flex; flex-direction: column; gap: 10px; }
-    .pit-stop-row { display: flex; align-items: flex-start; gap: 14px; }
-    .pit-dot-col { display: flex; flex-direction: column; align-items: center; padding-top: 3px; }
-    .pit-dot { width: 10px; height: 10px; border-radius: 50%; background: #f5a623; flex-shrink: 0; }
-    .pit-line { width: 1px; flex: 1; background: #1e2025; min-height: 20px; margin-top: 4px; }
-    .pit-content { flex: 1; padding-bottom: 10px; }
-    .pit-lap { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #888; margin-bottom: 3px; }
-    .pit-desc { font-size: 13px; color: #d0d0d0; line-height: 1.5; }
-    .tag-warn { display: inline-block; background: #2a1500; border: 1px solid #5a2a00; color: #f5a623; font-size: 11px; font-family: 'JetBrains Mono', monospace; padding: 2px 8px; border-radius: 3px; margin-right: 6px; margin-bottom: 4px; }
-    .tag-ok { display: inline-block; background: #0a1f0f; border: 1px solid #1a5a2a; color: #4caf7d; font-size: 11px; font-family: 'JetBrains Mono', monospace; padding: 2px 8px; border-radius: 3px; margin-right: 6px; margin-bottom: 4px; }
-    .error-box { background: #1a0a0a; border: 1px solid #5a1a1a; border-radius: 8px; padding: 16px; color: #e05c2a; font-size: 13px; }
+    .loading-text { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #444; }
+    .result-header { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #444; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 6px; }
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+    .card { background: #0d0e11; border: 1px solid #1e2025; border-radius: 8px; padding: 14px; }
+    .card.hl { border-color: #f5a623; }
+    .card.hl-purple { border-color: #7c3aed; background: #0d0820; }
+    .card-icon { font-size: 15px; margin-bottom: 6px; }
+    .card-val { font-family: 'JetBrains Mono', monospace; font-size: 20px; font-weight: 700; color: #f5a623; line-height: 1; }
+    .card-val.purple { color: #a78bfa; }
+    .card-lbl { font-size: 10px; color: #555; margin-top: 4px; }
+    .card-sub { font-size: 10px; color: #383838; margin-top: 2px; font-family: 'JetBrains Mono', monospace; }
+    .block { background: #0d0e11; border: 1px solid #1e2025; border-radius: 8px; padding: 16px 18px; }
+    .block.purple { border-color: #3a1a6a; }
+    .block h3 { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; color: #f5a623; letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 12px; }
+    .block.purple h3 { color: #a78bfa; }
+    .block p { font-size: 13px; line-height: 1.8; color: #b0b0b0; }
+    .pit-row { display: flex; gap: 12px; margin-bottom: 12px; }
+    .pit-dot-col { display: flex; flex-direction: column; align-items: center; padding-top: 3px; flex-shrink: 0; }
+    .pit-dot { width: 9px; height: 9px; border-radius: 50%; background: #f5a623; }
+    .pit-dot.purple { background: #a78bfa; }
+    .pit-line { width: 1px; background: #1e2025; flex: 1; min-height: 22px; margin-top: 3px; }
+    .pit-lap { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #666; margin-bottom: 3px; }
+    .pit-desc { font-size: 12px; color: #c0c0c0; line-height: 1.5; }
+    .tags { display: flex; gap: 6px; margin-top: 5px; flex-wrap: wrap; }
+    .tag { font-size: 10px; font-family: 'JetBrains Mono', monospace; padding: 2px 7px; border-radius: 3px; }
+    .tag-fuel { background: #1a1400; border: 1px solid #4a3a00; color: #f5c623; }
+    .tag-tire { background: #0a0f20; border: 1px solid #1a2a5a; color: #7aacf5; }
+    .tag-ok   { background: #0a1f0f; border: 1px solid #1a4a2a; color: #4caf7d; }
+    .tag-warn { background: #2a1200; border: 1px solid #5a2a00; color: #f5a623; }
+    .tag-purple { background: #1a0a3a; border: 1px solid #5a3aad; color: #a78bfa; }
+    .tip-row { display: flex; gap: 8px; margin-bottom: 8px; align-items: flex-start; }
+    .tip-num { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #f5a623; flex-shrink: 0; margin-top: 3px; }
+    .tip-num.purple { color: #a78bfa; }
+    .error-box { background: #1a0808; border: 1px solid #4a1a1a; border-radius: 8px; padding: 14px; color: #e05c2a; font-size: 13px; }
+    .quali-intro { background: linear-gradient(135deg, #120828, #0d0e11); border: 1px solid #5a3aad; border-radius: 8px; padding: 18px; }
+    .quali-intro h3 { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; color: #a78bfa; letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 12px; }
+    .quali-note { font-size: 12px; color: #9d7dc8; line-height: 1.7; margin-top: 12px; }
+    .hint { font-size: 10px; color: #f5a623; font-family: 'JetBrains Mono', monospace; margin-top: 4px; min-height: 14px; }
   </style>
 </head>
 <body>
-  <div id="root"></div>
-  <script type="text/babel">
-    const { useState, useEffect } = React;
-
-    const GAMES = {
-      "ACC": {
-        label: "Assetto Corsa Competizione",
-        circuits: ["Monza","Spa-Francorchamps","Silverstone","Nürburgring","Barcelona","Zandvoort","Misano","Paul Ricard","Hungaroring","Zolder","Brands Hatch","Kyalami","Suzuka","Mount Panorama","Indianapolis","Laguna Seca","Oulton Park","Snetterton","Donington Park","Imola"],
-        cars: ["Ferrari 296 GT3","Lamborghini Huracán GT3 Evo2","Porsche 992 GT3 R","Mercedes AMG GT3 Evo","BMW M4 GT3","McLaren 720S GT3 Evo","Audi R8 LMS GT3 Evo II","Honda NSX GT3 Evo","Bentley Continental GT3","Nissan GT-R Nismo GT3"],
-        fuelPerLap: { min: 2.2, max: 3.5 }, avgLapMin: 1.5, avgLapMax: 2.8,
-      },
-      "LMU": {
-        label: "Le Mans Ultimate",
-        circuits: ["Circuit de la Sarthe (Le Mans)","Spa-Francorchamps","Monza","Fuji","Bahrain","Lusail","Portimão","São Paulo","Imola","Road Atlanta"],
-        cars: ["Ferrari 499P (Hypercar)","Toyota GR010 Hybrid (Hypercar)","Peugeot 9X8 (Hypercar)","Porsche 963 (Hypercar)","Cadillac V-Series.R (Hypercar)","Ferrari AF Corse 488 GTE (LMGTE)","Porsche 911 RSR (LMGTE)","Aston Martin Vantage AMR (LMGTE)","Oreca 07 Gibson (LMP2)","Alpine A470 Gibson (LMP2)"],
-        fuelPerLap: { min: 3.0, max: 5.5 }, avgLapMin: 2.0, avgLapMax: 4.5,
-      },
-    };
-
-    const TIRE_COMPOUNDS = {
-      "ACC": ["DHF (Dry Hard)","DM (Dry Medium)","DS (Dry Soft)","W (Wet)","I (Intermediate)"],
-      "LMU": ["Slick Hard","Slick Medium","Slick Soft","Wet","Intermediate"],
-    };
-
-    function App() {
-      const [game, setGame] = useState("ACC");
-      const [circuit, setCircuit] = useState(GAMES["ACC"].circuits[0]);
-      const [car, setCar] = useState(GAMES["ACC"].cars[0]);
-      const [raceDuration, setRaceDuration] = useState("");
-      const [raceType, setRaceType] = useState("time");
-      const [lapCount, setLapCount] = useState(30);
-      const [startingTire, setStartingTire] = useState(TIRE_COMPOUNDS["ACC"][1]);
-      const [weather, setWeather] = useState("dry");
-      const [loading, setLoading] = useState(false);
-      const [result, setResult] = useState(null);
-      const [error, setError] = useState(null);
-
-      useEffect(() => {
-        setCircuit(GAMES[game].circuits[0]);
-        setCar(GAMES[game].cars[0]);
-        setStartingTire(TIRE_COMPOUNDS[game][1]);
-      }, [game]);
-
-      const g = GAMES[game];
-      const avgLapSec = ((g.avgLapMin + g.avgLapMax) / 2) * 60;
-      const estLaps = raceType === "time" ? Math.ceil((raceDuration * 60) / avgLapSec) : lapCount;
-      const estFuel = (estLaps * ((g.fuelPerLap.min + g.fuelPerLap.max) / 2)).toFixed(1);
-
-      const analyze = async () => {
-        setLoading(true); setResult(null); setError(null);
-        const prompt = `You are an expert sim racing strategy engineer specializing in endurance and sprint racing.
-
-Race Setup:
-- Game: ${GAMES[game].label}
-- Circuit: ${circuit}
-- Car: ${car}
-- Race format: ${raceType === "time" ? `${raceDuration} minutes` : `${lapCount} laps`}
-- Starting tire compound: ${startingTire}
-- Weather: ${weather}
-- Estimated laps: ~${estLaps}
-
-Please provide a complete race strategy in Korean (한국어). Structure your response as valid JSON with this exact shape:
-{
-  "summary": { "estLaps": number, "fuelNeeded": number, "fuelPerLap": number, "pitStops": number, "recommendedTire": "string" },
-  "pitPlan": [{ "stopNumber": 1, "lap": number, "actions": "string in Korean", "tireCompound": "string" }],
-  "fuelStrategy": "string in Korean",
-  "tireStrategy": "string in Korean",
-  "weatherNotes": "string in Korean or null",
-  "tips": ["Korean tip", "Korean tip", "Korean tip"],
-  "warnings": ["Korean warning or empty array"]
-}
-Return ONLY the JSON, no markdown, no preamble.`;
-
-        try {
-          const res = await fetch("https://api.anthropic.com/v1/messages", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ model: "claude-sonnet-4-6", max_tokens: 1000, messages: [{ role: "user", content: prompt }] }),
-          });
-          const data = await res.json();
-          const text = data.content?.map(b => b.text || "").join("") || "";
-          const parsed = JSON.parse(text.replace(/```json|```/g, "").trim());
-          setResult(parsed);
-        } catch (e) {
-          setError("전략 분석 중 오류가 발생했어요. 다시 시도해주세요.");
-        } finally {
-          setLoading(false);
-        }
-      };
-
-      return (
-        <div className="app">
-          <div className="header">
-            <span className="header-flag">🏁</span>
-            <div>
-              <div className="header-title">Race Strategy Advisor</div>
-              <div className="header-sub">심레이싱 레이스 전략 분석기</div>
-            </div>
+<div class="header">
+  <span class="header-flag">🏁</span>
+  <div>
+    <div class="header-title">Race Strategy Advisor</div>
+    <div class="header-sub">심레이싱 레이스 전략 분석기</div>
+  </div>
+</div>
+<div class="mode-tabs">
+  <div class="mode-tab active" id="tab-race" onclick="switchMode('race')">🏁 레이스 전략</div>
+  <div class="mode-tab" id="tab-quali" onclick="switchMode('quali')">⚡ 퀄리파잉</div>
+</div>
+<div class="main">
+  <div class="sidebar">
+    <div>
+      <div class="section-label">필수 입력</div>
+      <div class="field" style="margin-bottom:10px">
+        <label>게임</label>
+        <select id="game" onchange="onGameChange()">
+          <option value="ACC">Assetto Corsa Competizione</option>
+          <option value="LMU">Le Mans Ultimate</option>
+        </select>
+      </div>
+      <div class="field" style="margin-bottom:10px">
+        <label>서킷</label>
+        <select id="circuit" onchange="updateHint()"></select>
+      </div>
+      <div class="field" style="margin-bottom:10px">
+        <label>차량</label>
+        <select id="car" onchange="updateHint()"></select>
+      </div>
+      <div id="race-input">
+        <div class="field" style="margin-bottom:10px">
+          <label>레이스 방식</label>
+          <select id="raceType" onchange="onRaceTypeChange()">
+            <option value="time">시간제 (분)</option>
+            <option value="laps">랩 수</option>
+          </select>
+        </div>
+        <div class="field" id="durationField">
+          <label>레이스 시간 (분)</label>
+          <input type="number" id="duration" placeholder="예: 60" oninput="updateHint()">
+          <div class="hint" id="hint"></div>
+        </div>
+        <div class="field" id="lapsField" style="display:none">
+          <label>랩 수</label>
+          <input type="number" id="laps" value="30" min="1" oninput="updateHint()">
+          <div class="hint" id="hintLaps"></div>
+        </div>
+      </div>
+      <div id="quali-input" style="display:none">
+        <div class="field" style="margin-bottom:10px">
+          <label>퀄리파잉 시간 (분)</label>
+          <input type="number" id="qualiDuration" placeholder="예: 15" min="1">
+        </div>
+        <div class="field">
+          <label>목표 빠른 랩 수</label>
+          <select id="qualiLaps">
+            <option value="1">1개</option>
+            <option value="2" selected>2개</option>
+            <option value="3">3개</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="advanced-toggle" onclick="toggleAdvanced()">
+        <span class="chevron" id="chevron">▼</span>
+        <span>고급 설정 (선택)</span>
+      </div>
+      <div class="advanced-panel" id="advanced-panel">
+        <div class="field">
+          <label>날씨 조건</label>
+          <select id="weather" onchange="updateHint()">
+            <option value="dry">☀️ 드라이</option>
+            <option value="mixed">⛅ 혼합</option>
+            <option value="wet">🌧️ 웨트</option>
+          </select>
+        </div>
+        <div id="race-advanced">
+          <div class="field" style="margin-bottom:10px">
+            <label>피트 소요 시간 (초)</label>
+            <input type="number" id="pitDuration" value="60" min="20" max="300">
           </div>
-          <div className="main">
-            <div className="sidebar">
-              <div>
-                <div className="section-label">게임 설정</div>
-                <div className="field">
-                  <label>게임 선택</label>
-                  <select value={game} onChange={e => setGame(e.target.value)}>
-                    {Object.entries(GAMES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-                  </select>
-                </div>
-              </div>
-              <div className="field">
-                <label>서킷</label>
-                <select value={circuit} onChange={e => setCircuit(e.target.value)}>
-                  {GAMES[game].circuits.map(c => <option key={c}>{c}</option>)}
-                </select>
-              </div>
-              <div className="field">
-                <label>차량</label>
-                <select value={car} onChange={e => setCar(e.target.value)}>
-                  {GAMES[game].cars.map(c => <option key={c}>{c}</option>)}
-                </select>
-              </div>
-              <div>
-                <div className="section-label">레이스 설정</div>
-                <div className="field" style={{marginBottom: 12}}>
-                  <label>레이스 방식</label>
-                  <select value={raceType} onChange={e => setRaceType(e.target.value)}>
-                    <option value="time">시간제 (분)</option>
-                    <option value="laps">랩 수</option>
-                  </select>
-                </div>
-                {raceType === "time" ? (
-                  <div className="field">
-                    <label>레이스 시간 (분)</label>
-                    <input type="number" value={raceDuration} onChange={e => setRaceDuration(e.target.value)} placeholder="분 입력 (예: 60)" />
-                    {raceDuration && <div className="fuel-bar-label">예상 연료 ~{estFuel}L / 예상 {estLaps}랩</div>}
-                  </div>
-                ) : (
-                  <div className="field">
-                    <label>랩 수</label>
-                    <input type="number" value={lapCount} onChange={e => setLapCount(Math.max(1, Number(e.target.value)))} placeholder="예: 30" />
-                    <div className="fuel-bar-label">예상 연료 ~{estFuel}L</div>
-                  </div>
-                )}
-              </div>
-              <div>
-                <div className="section-label">타이어 & 날씨</div>
-                <div className="field" style={{marginBottom: 12}}>
-                  <label>시작 타이어 컴파운드</label>
-                  <select value={startingTire} onChange={e => setStartingTire(e.target.value)}>
-                    {TIRE_COMPOUNDS[game].map(t => <option key={t}>{t}</option>)}
-                  </select>
-                </div>
-                <div className="field">
-                  <label>날씨 조건</label>
-                  <select value={weather} onChange={e => setWeather(e.target.value)}>
-                    <option value="dry">☀️ 드라이</option>
-                    <option value="mixed">⛅ 혼합 (변화 가능)</option>
-                    <option value="wet">🌧️ 웨트</option>
-                  </select>
-                </div>
-              </div>
-              <button className="btn-analyze" onClick={analyze} disabled={loading}>
-                {loading ? "분석 중..." : "⚙ 전략 분석하기"}
-              </button>
-            </div>
-
-            <div className="results">
-              {!result && !loading && !error && (
-                <div className="empty">
-                  <div className="empty-icon">🏎</div>
-                  <div className="empty-text">설정 후 전략 분석을 눌러주세요</div>
-                </div>
-              )}
-              {loading && (
-                <div className="loading">
-                  <div className="spinner"></div>
-                  <div className="loading-text">전략 계산 중...</div>
-                </div>
-              )}
-              {error && <div className="error-box">⚠️ {error}</div>}
-              {result && (() => {
-                const s = result.summary;
-                return (
-                  <>
-                    <div>
-                      <div className="section-label">핵심 수치</div>
-                      <div className="cards-grid">
-                        <div className="card"><div className="card-icon">🏁</div><div className="card-value">{s.estLaps}</div><div className="card-label">예상 총 랩 수</div></div>
-                        <div className="card"><div className="card-icon">⛽</div><div className="card-value">{s.fuelNeeded}L</div><div className="card-label">총 필요 연료</div></div>
-                        <div className="card"><div className="card-icon">💧</div><div className="card-value">{s.fuelPerLap}L</div><div className="card-label">랩당 연료 소모</div></div>
-                        <div className="card"><div className="card-icon">🔧</div><div className="card-value">{s.pitStops}회</div><div className="card-label">피트 스탑 횟수</div></div>
-                        <div className="card" style={{gridColumn:"span 2"}}><div className="card-icon">🛞</div><div className="card-value" style={{fontSize:15,marginTop:3}}>{s.recommendedTire}</div><div className="card-label">권장 타이어</div></div>
-                      </div>
-                    </div>
-                    <div className="strategy-block">
-                      <h3>🔧 피트 스탑 플랜</h3>
-                      <div className="pit-timeline">
-                        {result.pitPlan.map((stop, i) => (
-                          <div key={i} className="pit-stop-row">
-                            <div className="pit-dot-col">
-                              <div className="pit-dot"></div>
-                              {i < result.pitPlan.length - 1 && <div className="pit-line"></div>}
-                            </div>
-                            <div className="pit-content">
-                              <div className="pit-lap">STOP {stop.stopNumber} — LAP {stop.lap}</div>
-                              <div className="pit-desc">{stop.actions}</div>
-                              <div style={{marginTop:5}}><span className="tag-ok">🛞 {stop.tireCompound}</span></div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="strategy-block"><h3>⛽ 연료 전략</h3><div className="strategy-text">{result.fuelStrategy}</div></div>
-                    <div className="strategy-block"><h3>🛞 타이어 전략</h3><div className="strategy-text">{result.tireStrategy}</div></div>
-                    {result.weatherNotes && <div className="strategy-block"><h3>🌧️ 날씨 노트</h3><div className="strategy-text">{result.weatherNotes}</div></div>}
-                    {result.tips?.length > 0 && (
-                      <div className="strategy-block">
-                        <h3>💡 전략 팁</h3>
-                        <div style={{display:"flex",flexDirection:"column",gap:10}}>
-                          {result.tips.map((tip, i) => (
-                            <div key={i} style={{display:"flex",gap:10,alignItems:"flex-start"}}>
-                              <span style={{color:"#f5a623",fontFamily:"JetBrains Mono",fontSize:11,marginTop:2,flexShrink:0}}>0{i+1}</span>
-                              <span className="strategy-text" style={{fontSize:13}}>{tip}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                    {result.warnings?.length > 0 && (
-                      <div className="strategy-block">
-                        <h3>⚠️ 주의사항</h3>
-                        <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
-                          {result.warnings.map((w, i) => <span key={i} className="tag-warn">⚠ {w}</span>)}
-                        </div>
-                      </div>
-                    )}
-                  </>
-                );
-              })()}
-            </div>
+          <div class="toggle-row">
+            <span class="toggle-label">피트에서 타이어 교체</span>
+            <label class="toggle"><input type="checkbox" id="changeTire" checked><span class="toggle-slider"></span></label>
           </div>
         </div>
-      );
-    }
+      </div>
+    </div>
+    <button class="btn btn-race" id="analyzeBtn" onclick="analyze()">⚙ 전략 분석</button>
+  </div>
+  <div class="results" id="results">
+    <div class="empty">
+      <div class="empty-icon">🏎</div>
+      <div class="empty-text">입력 후 분석 버튼을 눌러주세요</div>
+    </div>
+  </div>
+</div>
 
-    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
-  </script>
+<script>
+// ── 서킷별 실제 데이터 (평균 랩타임, 랩당 연료) ──────────────────
+const CIRCUIT_DATA = {
+  // ACC
+  "Monza":            { lapSec: 105, fuelACC: 2.5, fuelLMU: 4.0 },
+  "Spa-Francorchamps":{ lapSec: 138, fuelACC: 3.4, fuelLMU: 5.2 },
+  "Silverstone":      { lapSec: 120, fuelACC: 2.9, fuelLMU: 4.5 },
+  "Nürburgring":      { lapSec: 118, fuelACC: 2.8, fuelLMU: 4.3 },
+  "Barcelona":        { lapSec: 116, fuelACC: 2.7, fuelLMU: 4.2 },
+  "Zandvoort":        { lapSec: 100, fuelACC: 2.4, fuelLMU: 3.8 },
+  "Misano":           { lapSec: 100, fuelACC: 2.3, fuelLMU: 3.6 },
+  "Paul Ricard":      { lapSec: 115, fuelACC: 2.7, fuelLMU: 4.1 },
+  "Hungaroring":      { lapSec: 110, fuelACC: 2.5, fuelLMU: 3.9 },
+  "Zolder":           { lapSec: 100, fuelACC: 2.3, fuelLMU: 3.6 },
+  "Brands Hatch":     { lapSec: 88,  fuelACC: 2.1, fuelLMU: 3.3 },
+  "Kyalami":          { lapSec: 107, fuelACC: 2.6, fuelLMU: 4.0 },
+  "Suzuka":           { lapSec: 120, fuelACC: 2.8, fuelLMU: 4.4 },
+  "Mount Panorama":   { lapSec: 130, fuelACC: 3.1, fuelLMU: 4.8 },
+  "Indianapolis":     { lapSec: 115, fuelACC: 2.7, fuelLMU: 4.2 },
+  "Laguna Seca":      { lapSec: 95,  fuelACC: 2.2, fuelLMU: 3.5 },
+  "Oulton Park":      { lapSec: 92,  fuelACC: 2.2, fuelLMU: 3.4 },
+  "Snetterton":       { lapSec: 105, fuelACC: 2.5, fuelLMU: 3.9 },
+  "Donington Park":   { lapSec: 95,  fuelACC: 2.3, fuelLMU: 3.6 },
+  "Imola":            { lapSec: 108, fuelACC: 2.6, fuelLMU: 4.0 },
+  // LMU only
+  "Circuit de la Sarthe (Le Mans)": { lapSec: 215, fuelACC: 0, fuelLMU: 8.5 },
+  "Fuji":             { lapSec: 100, fuelACC: 0,   fuelLMU: 3.9 },
+  "Bahrain":          { lapSec: 108, fuelACC: 0,   fuelLMU: 4.2 },
+  "Lusail":           { lapSec: 103, fuelACC: 0,   fuelLMU: 4.0 },
+  "Portimão":         { lapSec: 112, fuelACC: 0,   fuelLMU: 4.3 },
+  "São Paulo":        { lapSec: 95,  fuelACC: 0,   fuelLMU: 3.7 },
+  "Road Atlanta":     { lapSec: 90,  fuelACC: 0,   fuelLMU: 3.5 },
+};
+
+// 차량별 연료 보정 계수
+const CAR_FUEL_MOD = {
+  "Ferrari 296 GT3": 1.0, "Lamborghini Huracán GT3 Evo2": 1.05,
+  "Porsche 992 GT3 R": 0.97, "Mercedes AMG GT3 Evo": 1.02,
+  "BMW M4 GT3": 1.03, "McLaren 720S GT3 Evo": 0.98,
+  "Audi R8 LMS GT3 Evo II": 1.01, "Honda NSX GT3 Evo": 0.99,
+  "Bentley Continental GT3": 1.04, "Nissan GT-R Nismo GT3": 1.02,
+  "Ferrari 499P (Hypercar)": 0.96, "Toyota GR010 Hybrid (Hypercar)": 0.93,
+  "Peugeot 9X8 (Hypercar)": 0.97, "Porsche 963 (Hypercar)": 0.98,
+  "Cadillac V-Series.R (Hypercar)": 1.00, "Ferrari AF Corse 488 GTE (LMGTE)": 1.02,
+  "Porsche 911 RSR (LMGTE)": 0.99, "Aston Martin Vantage AMR (LMGTE)": 1.01,
+  "Oreca 07 Gibson (LMP2)": 1.05, "Alpine A470 Gibson (LMP2)": 1.03,
+};
+
+const GAMES = {
+  ACC: {
+    circuits: ["Monza","Spa-Francorchamps","Silverstone","Nürburgring","Barcelona","Zandvoort","Misano","Paul Ricard","Hungaroring","Zolder","Brands Hatch","Kyalami","Suzuka","Mount Panorama","Indianapolis","Laguna Seca","Oulton Park","Snetterton","Donington Park","Imola"],
+    cars: ["Ferrari 296 GT3","Lamborghini Huracán GT3 Evo2","Porsche 992 GT3 R","Mercedes AMG GT3 Evo","BMW M4 GT3","McLaren 720S GT3 Evo","Audi R8 LMS GT3 Evo II","Honda NSX GT3 Evo","Bentley Continental GT3","Nissan GT-R Nismo GT3"],
+    tires: { dry: ["DHF (Dry Hard)","DM (Dry Medium)","DS (Dry Soft)"], wet: ["W (Wet)"], inter: ["I (Intermediate)"] },
+    tankSize: 120,
+  },
+  LMU: {
+    circuits: ["Circuit de la Sarthe (Le Mans)","Spa-Francorchamps","Monza","Fuji","Bahrain","Lusail","Portimão","São Paulo","Imola","Road Atlanta"],
+    cars: ["Ferrari 499P (Hypercar)","Toyota GR010 Hybrid (Hypercar)","Peugeot 9X8 (Hypercar)","Porsche 963 (Hypercar)","Cadillac V-Series.R (Hypercar)","Ferrari AF Corse 488 GTE (LMGTE)","Porsche 911 RSR (LMGTE)","Aston Martin Vantage AMR (LMGTE)","Oreca 07 Gibson (LMP2)","Alpine A470 Gibson (LMP2)"],
+    tires: { dry: ["Slick Hard","Slick Medium","Slick Soft"], wet: ["Wet"], inter: ["Intermediate"] },
+    tankSize: 110,
+  }
+};
+
+let currentMode = 'race', advancedOpen = false;
+
+function switchMode(mode) {
+  currentMode = mode;
+  document.getElementById('tab-race').className = 'mode-tab' + (mode==='race'?' active':'');
+  document.getElementById('tab-quali').className = 'mode-tab' + (mode==='quali'?' active quali':'');
+  document.getElementById('race-input').style.display = mode==='race'?'':'none';
+  document.getElementById('quali-input').style.display = mode==='quali'?'':'none';
+  document.getElementById('race-advanced').style.display = mode==='race'?'':'none';
+  const btn = document.getElementById('analyzeBtn');
+  btn.textContent = mode==='race'?'⚙ 전략 분석':'⚡ 퀄리 연료 계산';
+  btn.className = 'btn '+(mode==='race'?'btn-race':'btn-quali');
+  document.getElementById('results').innerHTML = `<div class="empty"><div class="empty-icon">${mode==='quali'?'⚡':'🏎'}</div><div class="empty-text">입력 후 분석 버튼을 눌러주세요</div></div>`;
+}
+
+function toggleAdvanced() {
+  advancedOpen = !advancedOpen;
+  document.getElementById('advanced-panel').className = 'advanced-panel'+(advancedOpen?' open':'');
+  document.getElementById('chevron').className = 'chevron'+(advancedOpen?' open':'');
+}
+
+function populateSel(id, items) {
+  const el = document.getElementById(id);
+  el.innerHTML = items.map(i=>`<option>${i}</option>`).join('');
+}
+
+function onGameChange() {
+  const g = document.getElementById('game').value;
+  populateSel('circuit', GAMES[g].circuits);
+  populateSel('car', GAMES[g].cars);
+  updateHint();
+}
+
+function onRaceTypeChange() {
+  const t = document.getElementById('raceType').value;
+  document.getElementById('durationField').style.display = t==='time'?'':'none';
+  document.getElementById('lapsField').style.display = t==='laps'?'':'none';
+  updateHint();
+}
+
+function getCircuitData() {
+  const circuit = document.getElementById('circuit').value;
+  return CIRCUIT_DATA[circuit] || { lapSec: 115, fuelACC: 2.8, fuelLMU: 4.2 };
+}
+
+function getFuelPerLap() {
+  const g = document.getElementById('game').value;
+  const car = document.getElementById('car').value;
+  const cd = getCircuitData();
+  const base = g==='ACC' ? cd.fuelACC : cd.fuelLMU;
+  const mod = CAR_FUEL_MOD[car] || 1.0;
+  return +(base * mod).toFixed(2);
+}
+
+function getEstLaps() {
+  const type = document.getElementById('raceType').value;
+  const cd = getCircuitData();
+  if (type==='laps') return parseInt(document.getElementById('laps').value)||0;
+  const mins = parseFloat(document.getElementById('duration').value)||0;
+  return Math.ceil((mins*60)/cd.lapSec);
+}
+
+function fmtLapTime(sec) {
+  const m = Math.floor(sec/60), s = (sec%60).toFixed(3).padStart(6,'0');
+  return `${m}:${s}`;
+}
+
+function updateHint() {
+  const laps = getEstLaps();
+  const fpl = getFuelPerLap();
+  const fuel = (laps*fpl).toFixed(1);
+  const cd = getCircuitData();
+  const type = document.getElementById('raceType').value;
+  const txt = laps ? `→ 약 ${laps}랩 / 연료 ~${fuel}L / 평균랩 ${fmtLapTime(cd.lapSec)}` : '';
+  if (type==='time') document.getElementById('hint').textContent = document.getElementById('duration').value ? txt : '';
+  else document.getElementById('hintLaps').textContent = txt;
+}
+
+function autoTire(g, laps, weather) {
+  const t = GAMES[g].tires;
+  if (weather==='wet') return { compound: t.wet[0], reason:'웨트 조건' };
+  if (weather==='mixed') return { compound: t.inter[0], reason:'혼합 날씨' };
+  if (laps<=12) return { compound: t.dry[2], reason:'짧은 레이스 — 소프트' };
+  if (laps<=30) return { compound: t.dry[1], reason:'중거리 레이스 — 미디엄' };
+  return { compound: t.dry[0], reason:'장거리 레이스 — 하드' };
+}
+
+function calcRace() {
+  const g = document.getElementById('game').value;
+  const circuit = document.getElementById('circuit').value;
+  const car = document.getElementById('car').value;
+  const weather = document.getElementById('weather').value;
+  const changeTire = document.getElementById('changeTire').checked;
+  const pitDuration = parseInt(document.getElementById('pitDuration').value)||60;
+  const raceType = document.getElementById('raceType').value;
+  const laps = getEstLaps();
+  const fuelPerLap = getFuelPerLap();
+  const tankSize = GAMES[g].tankSize;
+  const cd = getCircuitData();
+
+  // 연료 (여유 1랩 추가)
+  const totalFuel = Math.min(+(( laps + 1) * fuelPerLap).toFixed(1), tankSize);
+  const maxLapsPerTank = Math.floor(tankSize / fuelPerLap);
+
+  // 피트 스탑 자동 계산
+  const pitStops = Math.max(0, Math.ceil(laps / maxLapsPerTank) - 1);
+  const interval = pitStops>0 ? Math.floor(laps/(pitStops+1)) : 0;
+  const pitLaps = Array.from({length:pitStops},(_,i)=>interval*(i+1));
+  const fuelPerStop = pitStops>0 ? Math.min(tankSize, +((totalFuel/(pitStops+1))*1.05).toFixed(1)) : totalFuel;
+  const pitLossTime = pitStops * pitDuration;
+
+  const tire = autoTire(g, laps, weather);
+  const softTire = GAMES[g].tires.dry[2];
+
+  // 전략 설명
+  let tireStrategy, weatherNote=null;
+  if (weather==='wet') { tireStrategy='웨트 타이어로 시작. 노면이 건조해지면 인터미디어트 → 드라이 순으로 교체하세요.'; weatherNote='⚠️ 피트 인/아웃 시 속도에 특히 주의하세요.'; }
+  else if (weather==='mixed') { tireStrategy='인터미디어트로 시작, 날씨 변화에 빠르게 대응하세요.'; weatherNote='⛅ 날씨 변화 시 즉시 피트에 들어오세요.'; }
+  else if (laps<=12) tireStrategy='짧은 레이스이므로 소프트로 최대 그립을 활용하세요.';
+  else if (laps<=30) tireStrategy=`미디엄으로 시작${pitStops>0?`, 마지막 피트에서 소프트로 교체하면 후반 스퍼트 가능합니다`:''}. 안정적인 페이스를 유지하세요.`;
+  else tireStrategy=`하드로 시작해 내구성을 확보${pitStops>0?`, 마지막 피트에서 소프트로 교체하는 오버컷 전략이 효과적입니다`:''}. 타이어 온도 관리를 신경 쓰세요.`;
+
+  const warnings=[];
+  if ((laps+1)*fuelPerLap > tankSize && pitStops===0) warnings.push('연료 부족 위험 — 연비 주행 필수');
+
+  const raceDuration = raceType==='time'?`${document.getElementById('duration').value}분`:`${laps}랩`;
+
+  return { g, circuit, car, raceDuration, laps, totalFuel, fuelPerLap, tankSize, pitStops, pitLaps, fuelPerStop, pitDuration, pitLossTime, tire, softTire, tireStrategy, weatherNote, weather, changeTire, warnings, avgLapSec: cd.lapSec };
+}
+
+function calcQuali() {
+  const g = document.getElementById('game').value;
+  const circuit = document.getElementById('circuit').value;
+  const car = document.getElementById('car').value;
+  const qualiMins = parseFloat(document.getElementById('qualiDuration').value)||0;
+  const targetLaps = parseInt(document.getElementById('qualiLaps').value)||2;
+  const weather = document.getElementById('weather').value;
+  const cd = getCircuitData();
+  const fuelPerLap = getFuelPerLap() * 0.95; // 퀄리는 린 맵
+  const fuelPerRun = +((fuelPerLap * 3) * 1.0).toFixed(1); // 아웃+빠른+인
+  const minFuel = +(fuelPerRun * targetLaps).toFixed(1);
+  const recFuel = +(minFuel * 1.05).toFixed(1);
+  const timePerRun = cd.lapSec * 3;
+  const maxRuns = qualiMins ? Math.floor((qualiMins*60)/timePerRun) : '∞';
+  const canComplete = !qualiMins || maxRuns >= targetLaps;
+  const remainingMins = qualiMins ? +((qualiMins*60 - timePerRun*targetLaps)/60).toFixed(1) : null;
+  const bestTire = autoTire(g, 1, weather).compound;
+  return { g, circuit, car, qualiMins, targetLaps, fuelPerRun, minFuel, recFuel, maxRuns, canComplete, remainingMins, bestTire, avgLapSec: cd.lapSec };
+}
+
+function renderRace(s) {
+  return `
+    <div class="result-header">${s.circuit} &nbsp;/&nbsp; ${s.car} &nbsp;/&nbsp; ${s.raceDuration} &nbsp;/&nbsp; 평균랩 ${fmtLapTime(s.avgLapSec)}</div>
+    <div class="cards-grid">
+      <div class="card hl"><div class="card-icon">⛽</div><div class="card-val">${s.totalFuel}L</div><div class="card-lbl">시작 연료량</div><div class="card-sub">랩당 ${s.fuelPerLap}L</div></div>
+      <div class="card hl"><div class="card-icon">🔧</div><div class="card-val">${s.pitStops}회</div><div class="card-lbl">피트 스탑</div><div class="card-sub">${s.pitStops>0?`손실 ~${s.pitLossTime}초`:'논스탑'}</div></div>
+      <div class="card hl"><div class="card-icon">🛞</div><div class="card-val" style="font-size:12px;margin-top:2px">${s.tire.compound}</div><div class="card-lbl">시작 타이어</div><div class="card-sub">${s.tire.reason}</div></div>
+      <div class="card"><div class="card-icon">🏁</div><div class="card-val">${s.laps}</div><div class="card-lbl">예상 총 랩 수</div></div>
+      ${s.pitStops>0?`<div class="card"><div class="card-icon">💧</div><div class="card-val">${s.fuelPerStop}L</div><div class="card-lbl">피트당 주유량</div></div>`:''}
+    </div>
+
+    <div class="block">
+      <h3>🔧 피트 스탑 플랜</h3>
+      ${s.pitStops===0?`
+        <div class="pit-row">
+          <div class="pit-dot-col"><div class="pit-dot"></div></div>
+          <div><div class="pit-lap">피트 스탑 없음 — 논스탑 완주</div>
+          <div class="pit-desc">연료 ${s.totalFuel}L(여유 1랩 포함)로 출발, 피트 없이 완주합니다.</div>
+          <div class="tags"><span class="tag tag-ok">✓ 논스탑</span><span class="tag tag-fuel">⛽ ${s.totalFuel}L</span><span class="tag tag-tire">🛞 ${s.tire.compound}</span></div></div>
+        </div>`
+      :s.pitLaps.map((lap,i)=>`
+        <div class="pit-row">
+          <div class="pit-dot-col"><div class="pit-dot"></div>${i<s.pitLaps.length-1?'<div class="pit-line"></div>':''}</div>
+          <div><div class="pit-lap">STOP ${i+1} — LAP ${lap} 근처 (±2랩 조정 가능)</div>
+          <div class="pit-desc">${s.changeTire?'연료 보충 + 타이어 교체':'연료 보충만'}. 피트 레인 약 ${s.pitDuration}초.</div>
+          <div class="tags">
+            <span class="tag tag-fuel">⛽ ${s.fuelPerStop}L</span>
+            ${s.changeTire?`<span class="tag tag-tire">🛞 ${i===s.pitLaps.length-1&&s.weather==='dry'?s.softTire:s.tire.compound}</span>`:'<span class="tag tag-warn">🛞 타이어 유지</span>'}
+          </div></div>
+        </div>`).join('')}
+    </div>
+
+    <div class="block"><h3>⛽ 연료 전략</h3><p>${s.pitStops===0
+      ?`총 ${s.totalFuel}L(여유 1랩 포함)로 논스탑 완주가 가능합니다. 세이프티카 구간에서 연비 모드를 사용하면 여유가 생깁니다.`
+      :`총 ${s.totalFuel}L가 필요합니다. ${s.pitStops}번의 피트에서 각 ${s.fuelPerStop}L씩 주유합니다. 세이프티카 대비 약간 여유 있게 주유하세요.`
+    }</p></div>
+
+    <div class="block"><h3>🛞 타이어 전략</h3><p>${s.tireStrategy}${!s.changeTire?' (타이어 교체 없음으로 설정됨)':''}</p></div>
+
+    ${s.weatherNote?`<div class="block"><h3>🌧️ 날씨 주의</h3><p>${s.weatherNote}</p></div>`:''}
+
+    <div class="block">
+      <h3>💡 전략 팁</h3>
+      <div class="tip-row"><span class="tip-num">01</span><p style="font-size:12px;line-height:1.7;color:#b0b0b0">${s.pitStops>0?`최적 피트 타이밍은 LAP ${s.pitLaps.join(', ')}입니다. 앞 차가 가깝다면 1-2랩 앞당겨 언더컷을 노리세요.`:'논스탑이므로 초반 타이어 관리가 핵심입니다. 첫 5랩은 공격을 자제하세요.'}</p></div>
+      <div class="tip-row"><span class="tip-num">02</span><p style="font-size:12px;line-height:1.7;color:#b0b0b0">피트 2-3랩 전부터 연료 맵을 린(Lean) 모드로 전환하면 연료를 절약할 수 있습니다.</p></div>
+      <div class="tip-row"><span class="tip-num">03</span><p style="font-size:12px;line-height:1.7;color:#b0b0b0">세이프티카 상황에서 즉시 피트에 들어오면 무료 피트 스탑이 가능합니다. 항상 준비 상태를 유지하세요.</p></div>
+    </div>
+
+    ${s.warnings.length>0?`<div class="block"><h3>⚠️ 주의사항</h3><div class="tags">${s.warnings.map(w=>`<span class="tag tag-warn">⚠ ${w}</span>`).join('')}</div></div>`:''}
+  `;
+}
+
+function renderQuali(s) {
+  return `
+    <div class="result-header">${s.circuit} &nbsp;/&nbsp; ${s.car} &nbsp;/&nbsp; ${s.qualiMins?s.qualiMins+'분 세션':'퀄리파잉'} &nbsp;/&nbsp; 평균랩 ${fmtLapTime(s.avgLapSec)}</div>
+    <div class="quali-intro">
+      <h3>⚡ 퀄리파잉 연료 분석</h3>
+      <div class="cards-grid">
+        <div class="card hl-purple"><div class="card-icon">⛽</div><div class="card-val purple">${s.recFuel}L</div><div class="card-lbl">권장 연료량</div><div class="card-sub">5% 여유 포함</div></div>
+        <div class="card" style="background:#0d0820;border-color:#3a1a6a"><div class="card-icon">💧</div><div class="card-val purple">${s.minFuel}L</div><div class="card-lbl">최소 연료량</div></div>
+        <div class="card" style="background:#0d0820;border-color:#3a1a6a"><div class="card-icon">🔄</div><div class="card-val purple">${s.fuelPerRun}L</div><div class="card-lbl">런당 소비</div></div>
+        ${s.qualiMins?`<div class="card" style="background:#0d0820;border-color:${s.canComplete?'#1a4a2a':'#5a1a1a'}"><div class="card-icon">${s.canComplete?'✅':'⚠️'}</div><div class="card-val purple">${s.maxRuns}회</div><div class="card-lbl">가능한 최대 런</div></div>`:''}
+      </div>
+      <div class="quali-note">
+        ${!s.canComplete?'⚠️ 시간 부족. 아웃랩을 빠르게 완료하거나 목표 런 수를 줄이세요.':`✓ 세션 내 ${s.targetLaps}번 완료 가능.`}
+        ${s.remainingMins!==null?` 여유 ${s.remainingMins}분.`:''}
+        <br><br>
+        <strong>권장 타이어:</strong> ${s.bestTire} — 연료는 <strong>${s.recFuel}L만</strong> 넣어 차량을 가볍게 유지하세요.
+      </div>
+    </div>
+    <div class="block purple">
+      <h3>⚡ 런별 계획</h3>
+      ${Array.from({length:s.targetLaps},(_,i)=>`
+        <div class="pit-row">
+          <div class="pit-dot-col"><div class="pit-dot purple"></div>${i<s.targetLaps-1?'<div class="pit-line"></div>':''}</div>
+          <div><div class="pit-lap" style="color:#a78bfa">RUN ${i+1}</div>
+          <div class="pit-desc">아웃랩 → 빠른 랩 → 인랩</div>
+          <div class="tags">
+            <span class="tag tag-purple">⛽ ${s.fuelPerRun}L 소비</span>
+            <span class="tag tag-tire">🛞 ${s.bestTire}</span>
+            ${i===0?'<span class="tag tag-ok">타이어 워밍업 필수</span>':''}
+            ${i===s.targetLaps-1?'<span class="tag tag-warn">마지막 런 — 전력 투구</span>':''}
+          </div></div>
+        </div>`).join('')}
+    </div>
+    <div class="block purple">
+      <h3>💡 퀄리파잉 팁</h3>
+      <div class="tip-row"><span class="tip-num purple">01</span><p style="font-size:12px;line-height:1.7;color:#b0b0b0">연료는 ${s.recFuel}L만 넣어 차량을 최대한 가볍게 유지하세요.</p></div>
+      <div class="tip-row"><span class="tip-num purple">02</span><p style="font-size:12px;line-height:1.7;color:#b0b0b0">아웃랩에서 S자 코스워크와 브레이크 워밍업으로 타이어를 충분히 가열한 후 빠른 랩을 시작하세요.</p></div>
+      <div class="tip-row"><span class="tip-num purple">03</span><p style="font-size:12px;line-height:1.7;color:#b0b0b0">퀄리 종료 체크드 플래그 전에 빠른 랩을 시작해야 유효합니다. 마지막 2분 안에 트랙에 있어야 합니다.</p></div>
+    </div>
+  `;
+}
+
+function analyze() {
+  const btn = document.getElementById('analyzeBtn');
+  const results = document.getElementById('results');
+  if (currentMode==='race' && !getEstLaps()) {
+    results.innerHTML = `<div class="error-box">⚠️ 레이스 시간 또는 랩 수를 입력해주세요.</div>`;
+    return;
+  }
+  btn.disabled = true;
+  results.innerHTML = `<div class="loading"><div class="spinner"></div><div class="loading-text">전략 계산 중...</div></div>`;
+  setTimeout(() => {
+    try {
+      results.innerHTML = currentMode==='race' ? renderRace(calcRace()) : renderQuali(calcQuali());
+    } catch(e) {
+      results.innerHTML = `<div class="error-box">⚠️ 오류가 발생했어요. 값을 확인하고 다시 시도해주세요.</div>`;
+    }
+    btn.disabled = false;
+    btn.textContent = currentMode==='race'?'⚙ 전략 분석':'⚡ 퀄리 연료 계산';
+  }, 400);
+}
+
+onGameChange();
+</script>
 </body>
 </html>
