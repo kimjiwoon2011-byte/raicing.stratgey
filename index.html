@@ -142,6 +142,20 @@
           <input type="number" id="laps" value="30" min="1" oninput="updateHint()">
           <div class="hint" id="hintLaps"></div>
         </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
+          <div class="field">
+            <label>랩타임 (분)</label>
+            <input type="number" id="lapMin" placeholder="1" min="0" max="9" oninput="updateHint()">
+          </div>
+          <div class="field">
+            <label>랩타임 (초)</label>
+            <input type="number" id="lapSec2" placeholder="50" min="0" max="59" oninput="updateHint()">
+          </div>
+        </div>
+        <div class="field" style="margin-top:10px">
+          <label>랩당 연료 소비량 (L)</label>
+          <input type="number" id="userFuel" placeholder="예: 3.0" min="0.1" max="20" step="0.1" oninput="updateHint()">
+        </div>
       </div>
       <div id="quali-input" style="display:none">
         <div class="field" style="margin-bottom:10px">
@@ -195,51 +209,67 @@
 </div>
 
 <script>
-// ── 서킷별 실제 데이터 (평균 랩타임, 랩당 연료) ──────────────────
+// ── 서킷별 데이터 (랩타임, 랩당 연료)
+// ACC: GT3 평균 소비량 (커뮤니티 실측 기반, 엔진맵 2 기준)
+// LMU: Hypercar 평균 / LMP2 별도 계수 적용
 const CIRCUIT_DATA = {
-  // ACC
-  "Monza":            { lapSec: 105, fuelACC: 2.5, fuelLMU: 4.0 },
-  "Spa-Francorchamps":{ lapSec: 138, fuelACC: 3.4, fuelLMU: 5.2 },
-  "Silverstone":      { lapSec: 120, fuelACC: 2.9, fuelLMU: 4.5 },
-  "Nürburgring":      { lapSec: 118, fuelACC: 2.8, fuelLMU: 4.3 },
-  "Barcelona":        { lapSec: 116, fuelACC: 2.7, fuelLMU: 4.2 },
-  "Zandvoort":        { lapSec: 100, fuelACC: 2.4, fuelLMU: 3.8 },
-  "Misano":           { lapSec: 100, fuelACC: 2.3, fuelLMU: 3.6 },
-  "Paul Ricard":      { lapSec: 115, fuelACC: 2.7, fuelLMU: 4.1 },
-  "Hungaroring":      { lapSec: 110, fuelACC: 2.5, fuelLMU: 3.9 },
-  "Zolder":           { lapSec: 100, fuelACC: 2.3, fuelLMU: 3.6 },
-  "Brands Hatch":     { lapSec: 88,  fuelACC: 2.1, fuelLMU: 3.3 },
-  "Kyalami":          { lapSec: 107, fuelACC: 2.6, fuelLMU: 4.0 },
-  "Suzuka":           { lapSec: 120, fuelACC: 2.8, fuelLMU: 4.4 },
-  "Mount Panorama":   { lapSec: 130, fuelACC: 3.1, fuelLMU: 4.8 },
-  "Indianapolis":     { lapSec: 115, fuelACC: 2.7, fuelLMU: 4.2 },
-  "Laguna Seca":      { lapSec: 95,  fuelACC: 2.2, fuelLMU: 3.5 },
-  "Oulton Park":      { lapSec: 92,  fuelACC: 2.2, fuelLMU: 3.4 },
-  "Snetterton":       { lapSec: 105, fuelACC: 2.5, fuelLMU: 3.9 },
-  "Donington Park":   { lapSec: 95,  fuelACC: 2.3, fuelLMU: 3.6 },
-  "Imola":            { lapSec: 108, fuelACC: 2.6, fuelLMU: 4.0 },
-  // LMU only
-  "Circuit de la Sarthe (Le Mans)": { lapSec: 215, fuelACC: 0, fuelLMU: 8.5 },
-  "Fuji":             { lapSec: 100, fuelACC: 0,   fuelLMU: 3.9 },
-  "Bahrain":          { lapSec: 108, fuelACC: 0,   fuelLMU: 4.2 },
-  "Lusail":           { lapSec: 103, fuelACC: 0,   fuelLMU: 4.0 },
-  "Portimão":         { lapSec: 112, fuelACC: 0,   fuelLMU: 4.3 },
-  "São Paulo":        { lapSec: 95,  fuelACC: 0,   fuelLMU: 3.7 },
-  "Road Atlanta":     { lapSec: 90,  fuelACC: 0,   fuelLMU: 3.5 },
+  // ── ACC 서킷 ──────────────────────────────────────────
+  "Monza":             { lapSec: 110, fuelACC: 3.05, fuelHyper: 3.85, fuelLMP2: 4.20, fuelGTE: 3.10 },
+  "Spa-Francorchamps": { lapSec: 143, fuelACC: 3.30, fuelHyper: 5.10, fuelLMP2: 5.60, fuelGTE: 4.10 },
+  "Silverstone":       { lapSec: 122, fuelACC: 3.05, fuelHyper: 4.40, fuelLMP2: 4.85, fuelGTE: 3.55 },
+  "Nürburgring":       { lapSec: 119, fuelACC: 3.00, fuelHyper: 4.25, fuelLMP2: 4.70, fuelGTE: 3.40 },
+  "Barcelona":         { lapSec: 117, fuelACC: 3.00, fuelHyper: 4.10, fuelLMP2: 4.55, fuelGTE: 3.30 },
+  "Zandvoort":         { lapSec:  99, fuelACC: 3.00, fuelHyper: 3.60, fuelLMP2: 3.95, fuelGTE: 2.90 },
+  "Misano":            { lapSec:  99, fuelACC: 3.00, fuelHyper: 3.40, fuelLMP2: 3.75, fuelGTE: 2.75 },
+  "Paul Ricard":       { lapSec: 116, fuelACC: 3.00, fuelHyper: 4.05, fuelLMP2: 4.45, fuelGTE: 3.25 },
+  "Hungaroring":       { lapSec: 111, fuelACC: 3.00, fuelHyper: 3.80, fuelLMP2: 4.20, fuelGTE: 3.05 },
+  "Zolder":            { lapSec:  98, fuelACC: 3.00, fuelHyper: 3.40, fuelLMP2: 3.75, fuelGTE: 2.75 },
+  "Brands Hatch":      { lapSec:  87, fuelACC: 3.00, fuelHyper: 3.10, fuelLMP2: 3.40, fuelGTE: 2.50 },
+  "Kyalami":           { lapSec: 108, fuelACC: 3.00, fuelHyper: 3.95, fuelLMP2: 4.35, fuelGTE: 3.15 },
+  "Suzuka":            { lapSec: 121, fuelACC: 3.00, fuelHyper: 4.25, fuelLMP2: 4.70, fuelGTE: 3.40 },
+  "Mount Panorama":    { lapSec: 131, fuelACC: 3.05, fuelHyper: 4.70, fuelLMP2: 5.20, fuelGTE: 3.80 },
+  "Indianapolis":      { lapSec: 114, fuelACC: 3.00, fuelHyper: 4.05, fuelLMP2: 4.45, fuelGTE: 3.25 },
+  "Laguna Seca":       { lapSec:  94, fuelACC: 3.00, fuelHyper: 3.35, fuelLMP2: 3.70, fuelGTE: 2.70 },
+  "Oulton Park":       { lapSec:  91, fuelACC: 3.00, fuelHyper: 3.25, fuelLMP2: 3.60, fuelGTE: 2.60 },
+  "Snetterton":        { lapSec: 104, fuelACC: 3.00, fuelHyper: 3.70, fuelLMP2: 4.10, fuelGTE: 3.00 },
+  "Donington Park":    { lapSec:  94, fuelACC: 3.00, fuelHyper: 3.40, fuelLMP2: 3.75, fuelGTE: 2.75 },
+  "Imola":             { lapSec: 108, fuelACC: 3.00, fuelHyper: 3.90, fuelLMP2: 4.30, fuelGTE: 3.10 },
+  // ── LMU 전용 서킷 ─────────────────────────────────────
+  "Circuit de la Sarthe (Le Mans)": { lapSec: 212, fuelACC: 0, fuelHyper: 8.20, fuelLMP2: 9.10, fuelGTE: 6.50 },
+  "Fuji":              { lapSec: 101, fuelACC: 0,   fuelHyper: 3.90, fuelLMP2: 4.30, fuelGTE: 3.10 },
+  "Bahrain":           { lapSec: 109, fuelACC: 0,   fuelHyper: 4.20, fuelLMP2: 4.65, fuelGTE: 3.35 },
+  "Lusail":            { lapSec: 104, fuelACC: 0,   fuelHyper: 4.00, fuelLMP2: 4.40, fuelGTE: 3.15 },
+  "Portimão":          { lapSec: 113, fuelACC: 0,   fuelHyper: 4.35, fuelLMP2: 4.80, fuelGTE: 3.45 },
+  "São Paulo":         { lapSec:  96, fuelACC: 0,   fuelHyper: 3.70, fuelLMP2: 4.10, fuelGTE: 2.95 },
+  "Road Atlanta":      { lapSec:  89, fuelACC: 0,   fuelHyper: 3.45, fuelLMP2: 3.80, fuelGTE: 2.75 },
 };
 
-// 차량별 연료 보정 계수
-const CAR_FUEL_MOD = {
-  "Ferrari 296 GT3": 1.0, "Lamborghini Huracán GT3 Evo2": 1.05,
-  "Porsche 992 GT3 R": 0.97, "Mercedes AMG GT3 Evo": 1.02,
-  "BMW M4 GT3": 1.03, "McLaren 720S GT3 Evo": 0.98,
-  "Audi R8 LMS GT3 Evo II": 1.01, "Honda NSX GT3 Evo": 0.99,
-  "Bentley Continental GT3": 1.04, "Nissan GT-R Nismo GT3": 1.02,
-  "Ferrari 499P (Hypercar)": 0.96, "Toyota GR010 Hybrid (Hypercar)": 0.93,
-  "Peugeot 9X8 (Hypercar)": 0.97, "Porsche 963 (Hypercar)": 0.98,
-  "Cadillac V-Series.R (Hypercar)": 1.00, "Ferrari AF Corse 488 GTE (LMGTE)": 1.02,
-  "Porsche 911 RSR (LMGTE)": 0.99, "Aston Martin Vantage AMR (LMGTE)": 1.01,
-  "Oreca 07 Gibson (LMP2)": 1.05, "Alpine A470 Gibson (LMP2)": 1.03,
+// LMU 차량 분류 (연료 계산용)
+const LMU_CAR_CLASS = {
+  "Ferrari 499P (Hypercar)":          "hyper",
+  "Toyota GR010 Hybrid (Hypercar)":   "hyper",
+  "Peugeot 9X8 (Hypercar)":           "hyper",
+  "Porsche 963 (Hypercar)":           "hyper",
+  "Cadillac V-Series.R (Hypercar)":   "hyper",
+  "Ferrari AF Corse 488 GTE (LMGTE)": "gte",
+  "Porsche 911 RSR (LMGTE)":          "gte",
+  "Aston Martin Vantage AMR (LMGTE)": "gte",
+  "Oreca 07 Gibson (LMP2)":           "lmp2",
+  "Alpine A470 Gibson (LMP2)":        "lmp2",
+};
+
+// ACC 차량별 연료 보정 (GT3 기준 편차, 커뮤니티 실측)
+const ACC_CAR_MOD = {
+  "Ferrari 296 GT3":          1.00,
+  "Lamborghini Huracán GT3 Evo2": 1.04,
+  "Porsche 992 GT3 R":        0.97,
+  "Mercedes AMG GT3 Evo":     1.01,
+  "BMW M4 GT3":               1.02,
+  "McLaren 720S GT3 Evo":     0.98,
+  "Audi R8 LMS GT3 Evo II":   1.00,
+  "Honda NSX GT3 Evo":        0.99,
+  "Bentley Continental GT3":  1.03,
+  "Nissan GT-R Nismo GT3":    1.02,
 };
 
 const GAMES = {
@@ -253,7 +283,9 @@ const GAMES = {
     circuits: ["Circuit de la Sarthe (Le Mans)","Spa-Francorchamps","Monza","Fuji","Bahrain","Lusail","Portimão","São Paulo","Imola","Road Atlanta"],
     cars: ["Ferrari 499P (Hypercar)","Toyota GR010 Hybrid (Hypercar)","Peugeot 9X8 (Hypercar)","Porsche 963 (Hypercar)","Cadillac V-Series.R (Hypercar)","Ferrari AF Corse 488 GTE (LMGTE)","Porsche 911 RSR (LMGTE)","Aston Martin Vantage AMR (LMGTE)","Oreca 07 Gibson (LMP2)","Alpine A470 Gibson (LMP2)"],
     tires: { dry: ["Slick Hard","Slick Medium","Slick Soft"], wet: ["Wet"], inter: ["Intermediate"] },
-    tankSize: 110,
+    // 클래스별 탱크 용량 (WEC 공식 규정)
+    tankSize: 90, // Hypercar 기본 (WEC 규정 최대 90L)
+    tankSizeByClass: { hyper: 90, lmp2: 75, gte: 92 },
   }
 };
 
@@ -302,21 +334,37 @@ function getCircuitData() {
   return CIRCUIT_DATA[circuit] || { lapSec: 115, fuelACC: 2.8, fuelLMU: 4.2 };
 }
 
+function getUserLapSec() {
+  const m = parseFloat(document.getElementById('lapMin').value) || 0;
+  const s = parseFloat(document.getElementById('lapSec2').value) || 0;
+  if (m === 0 && s === 0) return null;
+  return m * 60 + s;
+}
+
 function getFuelPerLap() {
+  const userFuel = parseFloat(document.getElementById('userFuel').value);
+  if (userFuel && userFuel > 0) return +userFuel.toFixed(2);
   const g = document.getElementById('game').value;
   const car = document.getElementById('car').value;
   const cd = getCircuitData();
-  const base = g==='ACC' ? cd.fuelACC : cd.fuelLMU;
-  const mod = CAR_FUEL_MOD[car] || 1.0;
-  return +(base * mod).toFixed(2);
+  if (g === 'ACC') {
+    const mod = ACC_CAR_MOD[car] || 1.0;
+    return +(cd.fuelACC * mod).toFixed(2);
+  } else {
+    const cls = LMU_CAR_CLASS[car] || 'hyper';
+    if (cls === 'hyper') return +cd.fuelHyper.toFixed(2);
+    if (cls === 'lmp2')  return +cd.fuelLMP2.toFixed(2);
+    if (cls === 'gte')   return +cd.fuelGTE.toFixed(2);
+    return +cd.fuelHyper.toFixed(2);
+  }
 }
 
 function getEstLaps() {
   const type = document.getElementById('raceType').value;
-  const cd = getCircuitData();
   if (type==='laps') return parseInt(document.getElementById('laps').value)||0;
   const mins = parseFloat(document.getElementById('duration').value)||0;
-  return Math.ceil((mins*60)/cd.lapSec);
+  const lapSec = getUserLapSec() || getCircuitData().lapSec;
+  return Math.ceil((mins * 60) / lapSec);
 }
 
 function fmtLapTime(sec) {
@@ -328,9 +376,11 @@ function updateHint() {
   const laps = getEstLaps();
   const fpl = getFuelPerLap();
   const fuel = (laps*fpl).toFixed(1);
+  const userSec = getUserLapSec();
   const cd = getCircuitData();
+  const lapLabel = userSec ? fmtLapTime(userSec) : fmtLapTime(cd.lapSec) + ' (기본값)';
   const type = document.getElementById('raceType').value;
-  const txt = laps ? `→ 약 ${laps}랩 / 연료 ~${fuel}L / 평균랩 ${fmtLapTime(cd.lapSec)}` : '';
+  const txt = laps ? `→ 약 ${laps}랩 / 연료 ~${fuel}L / 랩타임 ${lapLabel}` : '';
   if (type==='time') document.getElementById('hint').textContent = document.getElementById('duration').value ? txt : '';
   else document.getElementById('hintLaps').textContent = txt;
 }
@@ -354,7 +404,10 @@ function calcRace() {
   const raceType = document.getElementById('raceType').value;
   const laps = getEstLaps();
   const fuelPerLap = getFuelPerLap();
-  const tankSize = GAMES[g].tankSize;
+  const cls = LMU_CAR_CLASS[car] || 'hyper';
+  const tankSize = g === 'LMU'
+    ? (GAMES.LMU.tankSizeByClass[cls] || 90)
+    : GAMES[g].tankSize;
   const cd = getCircuitData();
 
   // 연료 (여유 1랩 추가)
@@ -384,7 +437,7 @@ function calcRace() {
 
   const raceDuration = raceType==='time'?`${document.getElementById('duration').value}분`:`${laps}랩`;
 
-  return { g, circuit, car, raceDuration, laps, totalFuel, fuelPerLap, tankSize, pitStops, pitLaps, fuelPerStop, pitDuration, pitLossTime, tire, softTire, tireStrategy, weatherNote, weather, changeTire, warnings, avgLapSec: cd.lapSec };
+  return { g, circuit, car, raceDuration, laps, totalFuel, fuelPerLap, tankSize, pitStops, pitLaps, fuelPerStop, pitDuration, pitLossTime, tire, softTire, tireStrategy, weatherNote, weather, changeTire, warnings, avgLapSec: getUserLapSec() || cd.lapSec };
 }
 
 function calcQuali() {
@@ -404,7 +457,7 @@ function calcQuali() {
   const canComplete = !qualiMins || maxRuns >= targetLaps;
   const remainingMins = qualiMins ? +((qualiMins*60 - timePerRun*targetLaps)/60).toFixed(1) : null;
   const bestTire = autoTire(g, 1, weather).compound;
-  return { g, circuit, car, qualiMins, targetLaps, fuelPerRun, minFuel, recFuel, maxRuns, canComplete, remainingMins, bestTire, avgLapSec: cd.lapSec };
+  return { g, circuit, car, qualiMins, targetLaps, fuelPerRun, minFuel, recFuel, maxRuns, canComplete, remainingMins, bestTire, avgLapSec: getUserLapSec() || cd.lapSec };
 }
 
 function renderRace(s) {
